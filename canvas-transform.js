@@ -11,7 +11,9 @@
     nw: [-1, -1], n: [0, -1], ne: [1, -1], e: [1, 0],
     se: [1, 1],   s: [0, 1],  sw: [-1, 1], w: [-1, 0]
   };
-  const SCHEMA = { x: 'x', y: 'y', width: 'width', height: 'height', rotation: 'rotation', degrees: false };
+  // Matches SEIF core layer model by default: x/y are center, w/h are dimensions, rot is radians.
+  // Override only when a renderer uses a different model via api.schema.
+  const SCHEMA = { x: 'x', y: 'y', width: 'w', height: 'h', rotation: 'rot', degrees: false };
   const attached = new WeakMap(); // canvas -> detach()
 
   const rotate = (x, y, a) => ({
@@ -20,12 +22,17 @@
   });
 
   function read(layer, schema = SCHEMA) {
-    const r = layer[schema.rotation] || 0;
-    return {
-      x: layer[schema.x], y: layer[schema.y],
-      width: layer[schema.width], height: layer[schema.height],
+    if (!layer) throw new TypeError('SEIF.Transform: layer is required');
+    const r = Number(layer[schema.rotation] || 0);
+    const g = {
+      x: Number(layer[schema.x]), y: Number(layer[schema.y]),
+      width: Number(layer[schema.width]), height: Number(layer[schema.height]),
       rotation: schema.degrees ? r * Math.PI / 180 : r
     };
+    if (![g.x, g.y, g.width, g.height, g.rotation].every(Number.isFinite) || g.width <= 0 || g.height <= 0) {
+      throw new TypeError('SEIF.Transform: invalid layer geometry; check api.schema and layer dimensions');
+    }
+    return g;
   }
 
   function write(layer, g, schema = SCHEMA) {
@@ -50,6 +57,9 @@
     const rt = (n(s.borderRightWidth) + n(s.paddingRight)) * kx;
     const b = (n(s.borderBottomWidth) + n(s.paddingBottom)) * ky;
     let box = { left: r.left + l, top: r.top + t, width: r.width - l - rt, height: r.height - t - b };
+    if (!(box.width > 0 && box.height > 0 && canvas.width > 0 && canvas.height > 0)) {
+      throw new RangeError('SEIF.Transform: canvas has no measurable content area');
+    }
     if (s.objectFit === 'contain') {
       const k = Math.min(box.width / canvas.width, box.height / canvas.height);
       const w = canvas.width * k, h = canvas.height * k;
@@ -66,10 +76,10 @@
     };
   }
 
-  const canvasToWorld = (p, view) => ({
-    x: (p.x - view.panX) / view.zoom,
-    y: (p.y - view.panY) / view.zoom
-  });
+  const canvasToWorld = (p, view) => {
+    if (!view || !Number.isFinite(view.zoom) || view.zoom <= 0) throw new RangeError('SEIF.Transform: view.zoom must be positive');
+    return { x: (p.x - view.panX) / view.zoom, y: (p.y - view.panY) / view.zoom };
+  };
   const worldToCanvas = (p, view) => ({
     x: p.x * view.zoom + view.panX,
     y: p.y * view.zoom + view.panY
@@ -86,7 +96,10 @@
   }
 
   // Size of one CSS pixel in world units
-  const cssPixel = (canvas, view) => canvas.width / contentBox(canvas).width / view.zoom;
+  const cssPixel = (canvas, view) => {
+    if (!view || !Number.isFinite(view.zoom) || view.zoom <= 0) throw new RangeError('SEIF.Transform: view.zoom must be positive');
+    return canvas.width / contentBox(canvas).width / view.zoom;
+  };
 
   const toLocal = (g, p) => rotate(p.x - g.x, p.y - g.y, -g.rotation);
   function toWorld(g, lx, ly) {
@@ -183,7 +196,9 @@
   }
 
   /* api: getLayers(), getSelected(), getView(), select(layer|null),
-   *      redraw(), commit(layer), schema (optional)
+   *      redraw(), commit(layer), schema (optional).
+   * Default schema matches core.js: { x:'x', y:'y', width:'w', height:'h', rotation:'rot' }.
+   * The host must supply commit(layer) as a bridge to SEIF.commit('Transform layer').
    */
   function attach(canvas, api) {
     for (const name of ['getLayers', 'getSelected', 'getView', 'select', 'redraw', 'commit']) {
@@ -191,6 +206,9 @@
     }
     if (attached.has(canvas)) attached.get(canvas)();
     const schema = { ...SCHEMA, ...api.schema };
+    for (const key of ['x', 'y', 'width', 'height', 'rotation']) {
+      if (typeof schema[key] !== 'string' || !schema[key]) throw new TypeError('SEIF.Transform: invalid api.schema.' + key);
+    }
     let drag = null;
 
     const point = e => screenToWorld(e.clientX, e.clientY, canvas, api.getView());
