@@ -17,6 +17,13 @@ A lightweight browser-based music visualizer editor. The first runnable foundati
 - Basic scene list and markers.
 - Service worker cache and web app manifest for an offline-capable app shell.
 
+## Newly added audio-reactive controls
+- Bass pulse/zoom, beat shake, bounce and beat flash controls.
+- Neon glow, grayscale and warm tone looks, soft fog and ember ambience.
+- Arc/circular, horizontal and mirrored spectrum visualizers.
+- Playback speed, low-shelf bass boost, echo/reverb send, and editable caption overlay.
+- Effect settings are stored with the project JSON.
+
 ## Current scope
 This is the first functional foundation, not the finished full editor. Video/MP4 export with mixed audio, multitrack audio mixer, keyframe animation, motion paths, advanced effects, masks, lyric/SRT workflow, 3D tools, undo/redo history and template packs are not implemented yet. The current export button exports a PNG frame; project save exports a `.seifaudio` JSON file.
 
