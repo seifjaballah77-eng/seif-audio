@@ -19,9 +19,9 @@ A lightweight browser-based music visualizer editor. The first runnable foundati
 
 ## Newly added audio-reactive controls
 - Bass pulse/zoom, beat shake, bounce and beat flash controls.
-- Neon glow, grayscale and warm tone looks, soft fog and ember ambience.
+- Neon glow, grayscale and warm tone looks, soft fog, ember ambience and optional ambient flash.
 - Arc/circular, horizontal and mirrored spectrum visualizers.
-- Playback speed, low-shelf bass boost, echo/reverb send, and editable caption overlay.
+- Playback speed, low-shelf bass boost, echo/reverb send, editable caption overlay and automatic caption contrast.
 - Effect settings are stored with the project JSON.
 
 ## Current scope
